@@ -1,1 +1,166 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+struct bank {
+    char name[50];
+    char username[20];
+    char password[20];
+    float balance;
+};
+
+struct bank members[100];
+int count = 0;
+
+// Load data from file into memory
+void load() {
+    FILE *fp = fopen("D:\\bank\\ARUN.txt", "r");
+    if (fp == NULL) {
+        return; // file does not exist yet
+    }
+    while (fscanf(fp, "%s,%s,%s,%f\n",
+                  members[count].name,
+                  members[count].username,
+                  members[count].password,
+                  &members[count].balance) == 4) {
+        count++;
+    }
+    fclose(fp);
+}
+
+// Append new member to file
+void append(struct bank m) {
+    FILE *fp = fopen("D:\\bank\\ARUN.txt", "a");
+    if (fp == NULL) {
+        printf("Error opening file for append!\n");
+        return;
+    }
+    else{
+    fprintf(fp, "NAME:%s,USER:%s,PW:%s,BAL:%.2f\n",
+            m.name, m.username, m.password, m.balance);}
+    fclose(fp);
+}
+
+// Save entire data to file (for deposit/withdraw updates)
+void save() {
+    FILE *fp = fopen("D:\\bank\\ARUN.txt", "w");
+    if (fp == NULL) {
+        printf("Error saving file!\n");
+        return;
+    }
+    for (int i = 0; i < count; i++) {
+        fprintf(fp, "NAME:%s,USER:%s,PW:%s,BAL:%.2f\n",
+                members[i].name, members[i].username,
+                members[i].password, members[i].balance);
+    }
+    fclose(fp);
+}
+
+void registerMember() {
+    if (count >= 100) {
+        printf("Max account limit reached!\n");
+        return;
+    }
+    struct bank newMember;
+
+    printf("\nEnter Name: ");
+    scanf(" %[^\n]", newMember.name); // allow spaces
+    printf("Enter Username: ");
+    scanf("%s", newMember.username);
+    printf("Enter Password: ");
+    scanf("%s", newMember.password);
+    newMember.balance = 0.0;
+
+    members[count++] = newMember;
+    load(newMember); // Append to file
+
+    printf("\nMember Registered Successfully!\n");
+}
+
+int login() {
+    char uname[20], pass[20];
+    printf("\nUsername: ");
+    scanf("%s", uname);
+    printf("Password: ");
+    scanf("%s", pass);
+
+    for (int i = 0; i < count; i++) {
+        if (strcmp(members[i].username, uname) == 0 &&
+            strcmp(members[i].password, pass) == 0) {
+            printf("Login Successful!\n");
+            return i;
+        }
+    }
+    printf("Invalid Credentials\n");
+    return -1;
+}
+
+void viewInfo(struct bank *m) {
+    printf("\n--- Member Info ---\n");
+    printf("Name: %s\n", m->name);
+    printf("Username: %s\n", m->username);
+    printf("Balance: %.2f\n", m->balance);
+}
+
+void deposit(struct bank *m) {
+    float amt;
+    printf("Enter amount to deposit: ");
+    scanf("%f", &amt);
+    m->balance += amt;
+    save();
+    printf("Balance after deposit: %.2f\n", m->balance);
+}
+
+void withdraw(struct bank *m) {
+    float amt;
+    printf("Enter amount to withdraw: ");
+    scanf("%f", &amt);
+    if (amt > m->balance) {
+        printf("Insufficient balance!\n");
+    } else {
+        m->balance -= amt;
+        save();
+        printf("Balance after withdrawal: %.2f\n", m->balance);
+    }
+}
+
+void menu(struct bank *m) {
+    int choice;
+    do {
+        printf("\n1. View Info\n2. Deposit\n3. Withdraw\n4. Logout\nChoose: ");
+        scanf("%d", &choice);
+        switch (choice) {
+            case 1: viewInfo(m); break;
+            case 2: deposit(m); break;
+            case 3: withdraw(m); break;
+            case 4: printf("Logged out.\n"); break;
+            default: printf("Invalid Option\n");
+        }
+    } while (choice != 4);
+}
+
+int main() {
+    int choice, index;
+    load(); // Load existing accounts at start
+
+    do {
+        printf("\nBANK APPLICATION\n");
+        printf("1. Register\n2. Login\n3. Exit\nChoose: ");
+        scanf("%d", &choice);
+
+        switch (choice) {
+            case 1: registerMember(); break;
+            case 2:
+                index = login();
+                if (index != -1) {
+                    menu(&members[index]);
+                }
+                break;
+            case 3: printf("Exiting Application...\n"); break;
+            default: printf("Invalid Choice\n");
+        }
+    } while (choice != 3);
+
+    return 0;
+}
 
